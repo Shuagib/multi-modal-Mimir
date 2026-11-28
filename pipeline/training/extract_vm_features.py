@@ -77,6 +77,10 @@ def quotas(total: int, capacities: dict[str, int]) -> dict[str, int]:
                 del open_[k]
         return q
 
+def weighted_quotas(total: int, weights: dict[str, float]) -> dict[str, int]:
+    s = sum(weights.values())
+    return {k: int(total * w / s) for k, w in weights.items()}
+
 # feature extraction pipeline
 
 TIMEOUT = 10
@@ -193,12 +197,17 @@ def main() -> None:
     ap.add_argument("--test-n", type=int, default=100) # small held-out test set
     ap.add_argument("--save-eval-images", action="store_true") # save the images for eval
     ap.add_argument("--sources", nargs="+", default=list(SOURCES), choices=list(SOURCES))
+    ap.add_argument("--weights", nargs="+", default=None,
+                    help="train mix, e.g. pixmo-cap=6 pixmo-count=1 pixmo-cap-qa=3 (default: even split)")
 
     args = ap.parse_args()
 
     caps = {name: CAPACITY[name] for name in args.sources}
-    train_q = quotas(args.n, caps)
-    eval_q = quotas(args.eval_n, caps)
+
+    TRAIN_MIX = {"pixmo-cap": 6, "pixmo-count": 1, "pixmo-cap-qa": 3}   # 60 / 10 / 30
+    # train_q = quotas(args.n, caps)
+    train_q = weighted_quotas(args.n, {k: TRAIN_MIX[k] for k in args.sources})
+    eval_q = quotas(args.eval_n, caps)   # eval/test stay 1/3 each so runs are comparable
     test_q = quotas(args.test_n, caps)
 
     log.info("train quotas: %s | eval quotas: %s | test quotas: %s", train_q, eval_q, test_q)

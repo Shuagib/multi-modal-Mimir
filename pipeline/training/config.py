@@ -44,10 +44,11 @@ class ProjectorTrainConfig:
         #"28k"
         #"76k"
     )
+    data_root: Path = PROJECT_ROOT / os.environ.get("DATA_DIR", "")
 
-    train_dir: Path = PROJECT_ROOT / f"data-{TRAIN_COUNT}" / "train"
-    eval_dir:  Path = PROJECT_ROOT / f"data-{TRAIN_COUNT}" / "eval"
-    test_dir:  Path = PROJECT_ROOT / f"data-{TRAIN_COUNT}" / "test"
+    train_dir: Path = data_root / f"data-{TRAIN_COUNT}" / "train"
+    eval_dir:  Path = data_root / f"data-{TRAIN_COUNT}" / "eval"
+    test_dir:  Path = data_root / f"data-{TRAIN_COUNT}" / "test"
     
 
 

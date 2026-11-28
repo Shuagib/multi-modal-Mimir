@@ -19,7 +19,7 @@ from torch import nn
 
 from language_model.mimir import Mimir
 from pipeline.training.config import ProjectorTrainConfig
-from projector.two_layer_mlp import MLP
+from projector.two_layer_mlp_new import MLP
 from vision_model.model import SigLIP2
 
 DEFAULT_IMAGE_DIR = Path(__file__).resolve().parent / "test_images"
