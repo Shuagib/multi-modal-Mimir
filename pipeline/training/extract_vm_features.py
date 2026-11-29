@@ -212,7 +212,8 @@ def main() -> None:
     TRAIN_MIX = {"pixmo-cap": 6, "pixmo-count": 1, "pixmo-cap-qa": 3}   # 60 / 10 / 30
     # train_q = quotas(args.n, caps)
     # train_q = weighted_quotas(args.n, {k: TRAIN_MIX[k] for k in args.sources})
-    train_q = {"pixmo-cap": rest - rest // 3, "pixmo-count": COUNT_N, "pixmo-cap-qa": rest // 3}
+    # train_q = {"pixmo-cap": rest - rest // 3, "pixmo-count": COUNT_N, "pixmo-cap-qa": rest // 3}
+    train_q = {"pixmo-cap": rest - rest // 4, "pixmo-count": COUNT_N, "pixmo-cap-qa": rest // 4}
     eval_q = quotas(args.eval_n, caps)   # eval/test stay 1/3 each so runs are comparable
     test_q = quotas(args.test_n, caps)
 

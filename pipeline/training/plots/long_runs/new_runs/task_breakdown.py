@@ -1,6 +1,6 @@
 """Judge scores per task (caption / count / QA) for the 256- vs 24-token runs.
 
-usage: python task_breakdown.py <model_saves_dir> [<count333_group_folder>]
+usage: python task_breakdown.py <model_saves_dir> [256-tokens_mix613] [256-tokens_count300]
 
 Expects <model_saves_dir>/256-tokens_best/logs/ and <model_saves_dir>/24-tokens_best/logs/
 with one log_<time>_test.jsonl per run (written by train.py). Within a group the runs were
@@ -33,7 +33,8 @@ PROJECTORS = {"256": "256 tokens", "24": "24 tokens"}
 BASE = ["256", "24"]                                           # the even-split runs
 EVEN = "33/33/33"
 ROW_LABELS = {"256": f"256 tokens  ·  {EVEN}", "24": f"24 tokens  ·  {EVEN}",
-              "mix": "256 tokens  ·  60/30/10"}
+              "mix": "256 tokens  ·  60/30/10", "c300": "256 tokens  ·  count 300, rest 2:1"}
+EXTRA = {"256-tokens_mix613": "mix", "256-tokens_count300": "c300"}   # folder -> key
 TASKS = ["caption", "count", "QA"]
 
 SURFACE, TEXT, TEXT_2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#ebeae6"
@@ -156,10 +157,12 @@ TASK_COLORS = {"caption": "#2a78d6", "count": "#eb6834", "QA": "#1baf7a"}  # fix
 
 def plot_overlay(summary: pd.DataFrame, keys: list[str], title: str, name: str):
     """2×2: rows = run group, columns = judge accuracy / coverage, one line per task."""
-    fig, axes = plt.subplots(2, 2, figsize=(11, 7.6), sharey=True, sharex=True)
-    fig.subplots_adjust(left=0.07, right=0.90, top=0.84, bottom=0.08, wspace=0.10, hspace=0.32)
-    fig.text(0.07, 0.95, title, fontsize=15, fontweight="bold", color=TEXT)
-    fig.text(0.07, 0.915, "Train mix in % caption / QA / count. 100 test images per task, Qwen2.5-7B judge (1–10).",
+    n = len(keys)
+    h = 7.6 if n == 2 else 3.6 * n + 0.4
+    fig, axes = plt.subplots(n, 2, figsize=(11, h), sharey=True, sharex=True)
+    fig.subplots_adjust(left=0.07, right=0.90, top=1 - 1.2 / h, bottom=0.6 / h, wspace=0.10, hspace=0.32)
+    fig.text(0.07, 1 - 0.38 / h, title, fontsize=15, fontweight="bold", color=TEXT)
+    fig.text(0.07, 1 - 0.65 / h, "Train mix in % caption / QA / count. 100 test images per task, Qwen2.5-7B judge (1–10).",
              fontsize=9.5, color=MUTED)
     xs = list(range(len(SIZES)))
     vals = summary[summary.proj.isin(keys)][["judge_acc", "judge_cov"]].to_numpy().ravel()
@@ -189,13 +192,13 @@ def plot_overlay(summary: pd.DataFrame, keys: list[str], title: str, name: str):
             ax.set_xticks(xs, SIZES)
             ax.set_xlim(-0.3, len(SIZES) - 0.7)
             ax.set_ylim(lo - 0.3, hi + 0.3)
-            if r == 1:
+            if r == n - 1:
                 ax.set_xlabel("train samples")
             if c == 0:
                 ax.set_ylabel("judge score")
     handles = [Line2D([], [], color=TASK_COLORS[t], lw=2.5, marker="o", ms=5, mec=SURFACE, label=t)
                for t in TASKS]
-    fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.90, 0.95), ncol=3)
+    fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.90, 1 - 0.38 / h), ncol=3)
     out = HERE / f"{name}.png"
     fig.savefig(out, dpi=220)
     fig.savefig(out.with_suffix(".pdf"))
@@ -204,10 +207,10 @@ def plot_overlay(summary: pd.DataFrame, keys: list[str], title: str, name: str):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
-    if len(sys.argv) == 3:
-        GROUPS["mix"] = sys.argv[2]
+    for folder in sys.argv[2:]:
+        GROUPS[EXTRA[folder]] = folder
     df = load(Path(sys.argv[1]))
     if df.empty:
         sys.exit("no test results found")
@@ -217,6 +220,11 @@ if __name__ == "__main__":
         print(summary.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
     plot(summary)
     plot_overlay(summary, BASE, "Judge scores per task  ·  256 vs. 24 image tokens", "task_overlay")
-    if "mix" in set(summary.proj):
+    have = set(summary.proj)
+    if "mix" in have:
         plot_overlay(summary, ["256", "mix"], "Judge scores per task  ·  even vs. caption-heavy mix",
                      "task_overlay_mix613")
+    mixes = [k for k in ["256", "mix", "c300"] if k in have]
+    if len(mixes) == 3:
+        plot_overlay(summary, mixes, "Judge scores per task  ·  three train mixes  ·  256 tokens",
+                     "task_overlay_mixes")
