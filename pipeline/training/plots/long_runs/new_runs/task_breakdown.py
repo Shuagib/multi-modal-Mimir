@@ -1,10 +1,12 @@
 """Judge scores per task (caption / count / QA) for the 256- vs 24-token runs.
 
-usage: python task_breakdown.py <model_saves_dir>
+usage: python task_breakdown.py <model_saves_dir> [<count333_group_folder>]
 
 Expects <model_saves_dir>/256-tokens_best/logs/ and <model_saves_dir>/24-tokens_best/logs/
 with one log_<time>_test.jsonl per run (written by train.py). Within a group the runs were
 trained in the order 10k, 6k, 3k, 1k (run_all.sh), so sorting the files by time gives the size.
+The optional second argument names the folder of a second set of 256-token runs with the same
+even split (e.g. 256-tokens_mix613, 60/10/30 train mix); it adds task_overlay_mix613.{png,pdf}.
 
 The task is read from the prompt (see extract_vm_features.py):
   "Describe the image"                 -> caption  (pixmo-cap)
@@ -26,8 +28,12 @@ from matplotlib.lines import Line2D
 HERE = Path(__file__).parent
 RUN_ORDER = ["10k", "6k", "3k", "1k"]          # training order in run_all.sh
 SIZES = ["1k", "3k", "6k", "10k"]             # plotting order
-GROUPS = {"256": "256-tokens_best", "24": "24-tokens_best"}
+GROUPS = {"256": "256-tokens_best", "24": "24-tokens_best"}   # "mix" added from the CLI
 PROJECTORS = {"256": "256 tokens", "24": "24 tokens"}
+BASE = ["256", "24"]                                           # the even-split runs
+EVEN = "33/33/33"
+ROW_LABELS = {"256": f"256 tokens  ·  {EVEN}", "24": f"24 tokens  ·  {EVEN}",
+              "mix": "256 tokens  ·  60/30/10"}
 TASKS = ["caption", "count", "QA"]
 
 SURFACE, TEXT, TEXT_2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#ebeae6"
@@ -71,6 +77,9 @@ def first_number(text: str) -> int | None:
 def load(model_saves: Path) -> pd.DataFrame:
     rows = []
     for proj, group in GROUPS.items():
+        if not (model_saves / group / "logs").is_dir():
+            print(f"warning: no {model_saves / group / 'logs'}, skipping")
+            continue
         files = sorted((model_saves / group / "logs").glob("log_*_test.jsonl"))
         if len(files) != len(RUN_ORDER):
             print(f"warning: {group} has {len(files)} test files, expected {len(RUN_ORDER)}")
@@ -110,13 +119,13 @@ def plot(summary: pd.DataFrame):
     xs = range(len(SIZES))
     for ax, (task, col, title) in zip(axes, panels):
         series = {}
-        for proj in PROJECTORS:
+        for proj in BASE:
             s = summary[(summary.proj == proj) & (summary.task == task)].set_index("size")[col]
             series[proj] = [s.get(size) for size in SIZES]
             ax.plot(xs, series[proj], color=PROJ_COLORS[proj], lw=2, marker="o", ms=7,
                     mec=SURFACE, mew=2, zorder=5)
         for x in xs:
-            pts = [(series[p][x], p) for p in PROJECTORS if pd.notna(series[p][x])]
+            pts = [(series[p][x], p) for p in BASE if pd.notna(series[p][x])]
             for y, _p in pts:
                 higher = y >= max(v for v, _ in pts)
                 txt = f"{y:.0%}" if col == "count_exact" else f"{y:.2f}"
@@ -133,7 +142,7 @@ def plot(summary: pd.DataFrame):
         ax.set_xlim(-0.4, len(SIZES) - 0.6)
         ax.set_xlabel("train samples")
     handles = [Line2D([], [], color=PROJ_COLORS[p], lw=2.5, marker="o", ms=5, mec=SURFACE, label=PROJECTORS[p])
-               for p in PROJECTORS]
+               for p in BASE]
     fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.98, 0.93), ncol=2)
     out = HERE / "task_scores.png"
     fig.savefig(out, dpi=220)
@@ -145,19 +154,18 @@ def plot(summary: pd.DataFrame):
 TASK_COLORS = {"caption": "#2a78d6", "count": "#eb6834", "QA": "#1baf7a"}  # fixed order
 
 
-def plot_overlay(summary: pd.DataFrame):
-    """2×2: rows = token count, columns = judge accuracy / coverage, one line per task."""
+def plot_overlay(summary: pd.DataFrame, keys: list[str], title: str, name: str):
+    """2×2: rows = run group, columns = judge accuracy / coverage, one line per task."""
     fig, axes = plt.subplots(2, 2, figsize=(11, 7.6), sharey=True, sharex=True)
     fig.subplots_adjust(left=0.07, right=0.90, top=0.84, bottom=0.08, wspace=0.10, hspace=0.32)
-    fig.text(0.07, 0.95, "Judge scores per task  ·  256 vs. 24 image tokens",
-             fontsize=15, fontweight="bold", color=TEXT)
-    fig.text(0.07, 0.915, "Best checkpoint per run, 100 test images per task, Qwen2.5-7B judge (1–10).",
+    fig.text(0.07, 0.95, title, fontsize=15, fontweight="bold", color=TEXT)
+    fig.text(0.07, 0.915, "Train mix in % caption / QA / count. 100 test images per task, Qwen2.5-7B judge (1–10).",
              fontsize=9.5, color=MUTED)
     xs = list(range(len(SIZES)))
-    vals = summary[["judge_acc", "judge_cov"]].to_numpy().ravel()
+    vals = summary[summary.proj.isin(keys)][["judge_acc", "judge_cov"]].to_numpy().ravel()
     lo, hi = float(pd.Series(vals).min()), float(pd.Series(vals).max())
-    for r, proj in enumerate(PROJECTORS):
-        for c, (col, name) in enumerate([("judge_acc", "Accuracy"), ("judge_cov", "Coverage")]):
+    for r, proj in enumerate(keys):
+        for c, (col, metric) in enumerate([("judge_acc", "Accuracy"), ("judge_cov", "Coverage")]):
             ax = axes[r, c]
             ends = []
             for task in TASKS:
@@ -173,11 +181,11 @@ def plot_overlay(summary: pd.DataFrame):
             for i in range(1, len(ends)):
                 ends[i][0] = max(ends[i][0], ends[i - 1][0] + min_gap)
             for y, task in ends:
-                v = s_val = summary[(summary.proj == proj) & (summary.task == task) & (summary["size"] == SIZES[-1])][col]
+                v = summary[(summary.proj == proj) & (summary.task == task) & (summary["size"] == SIZES[-1])][col]
                 ax.annotate(f"{task} {float(v.iloc[0]):.2f}", (xs[-1], y), xytext=(8, 0),
                             textcoords="offset points", va="center", fontsize=8.5,
                             color=TASK_COLORS[task], annotation_clip=False)
-            ax.set_title(f"{PROJECTORS[proj]}  ·  {name}", fontsize=10.5, color=TEXT, loc="left")
+            ax.set_title(f"{ROW_LABELS[proj]}  ·  {metric}", fontsize=10, color=TEXT, loc="left")
             ax.set_xticks(xs, SIZES)
             ax.set_xlim(-0.3, len(SIZES) - 0.7)
             ax.set_ylim(lo - 0.3, hi + 0.3)
@@ -188,7 +196,7 @@ def plot_overlay(summary: pd.DataFrame):
     handles = [Line2D([], [], color=TASK_COLORS[t], lw=2.5, marker="o", ms=5, mec=SURFACE, label=t)
                for t in TASKS]
     fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.90, 0.95), ncol=3)
-    out = HERE / "task_overlay.png"
+    out = HERE / f"{name}.png"
     fig.savefig(out, dpi=220)
     fig.savefig(out.with_suffix(".pdf"))
     plt.close(fig)
@@ -196,8 +204,10 @@ def plot_overlay(summary: pd.DataFrame):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    if len(sys.argv) == 3:
+        GROUPS["mix"] = sys.argv[2]
     df = load(Path(sys.argv[1]))
     if df.empty:
         sys.exit("no test results found")
@@ -206,4 +216,7 @@ if __name__ == "__main__":
     with pd.option_context("display.width", 120):
         print(summary.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
     plot(summary)
-    plot_overlay(summary)
+    plot_overlay(summary, BASE, "Judge scores per task  ·  256 vs. 24 image tokens", "task_overlay")
+    if "mix" in set(summary.proj):
+        plot_overlay(summary, ["256", "mix"], "Judge scores per task  ·  even vs. caption-heavy mix",
+                     "task_overlay_mix613")
