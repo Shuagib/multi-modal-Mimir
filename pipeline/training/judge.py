@@ -44,13 +44,12 @@ def judge_val(llm, mlp,eval_data, config):
         for i in range(JUDGE_N):
             s = eval_data[i]
             features = torch.as_tensor(s["features"]).unsqueeze(0).to(config.device).float()
-            prompt_ids = llm.tokenizer.apply_chat_template(
-                [{"role": "user", "content": s["prompt"]}],
-                add_generation_prompt=True, return_tensors="pt")["input_ids"].to(config.device)
+            ids, n_head = llm.prompt_ids(s["prompt"])
+            prompt_ids = torch.tensor([ids], device=config.device)
             text = llm.embedding(prompt_ids)
             img = mlp(features).to(text.dtype)
             inputs = torch.cat([text[:, :4], img, text[:, 4:]], dim=1)
-            gen = llm.generate_and_decode(inputs, max_new_tokens=100, n_head=4)       
+            gen = llm.generate_and_decode(inputs, max_new_tokens=100, n_head=n_head)      
             acc, cov = judge_score(s["caption"], gen, config)
             if acc is not None: accuracies.append(acc)
             if cov is not None: coverages.append(cov)
