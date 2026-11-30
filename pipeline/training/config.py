@@ -6,6 +6,8 @@ import torch
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+MODEL = os.environ.get("MODEL", "mimir")
+
 LLM = {
     "mimir": ("danish-foundation-models/DFM-Mimir-v1.5", 0.010334),
     "qwen": ("Qwen/Qwen2.5-1.5B-Instruct",               0.026090),
@@ -16,8 +18,8 @@ LLM = {
 class ProjectorTrainConfig:
     """Stage-1 config: train the projector only, with vision encoder and Mimir ."""
 
-    vision_model_name: str = LLM["mimir"][0]
-    llm_model_name: str = LLM["mimir"][1]
+    vision_model_name: str = LLM[MODEL][0]
+    llm_model_name: str = LLM[MODEL][1]
 
     dataset_name: str = "allenai/pixmo-cap"
     dataset_split: str = "train"
