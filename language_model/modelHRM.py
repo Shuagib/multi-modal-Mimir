@@ -6,7 +6,7 @@ class HRMText():
     def __init__(self, model_name: str, device: str):
         self.model, self.tokenizer = self.load_model_HRM_Text(name=model_name, device=device)
         self.embedding = self.model.get_input_embeddings() 
-        self.end_token = "<turn|>"
+        self.end_token = "<|im_end|>"
         self.use_tti = True
 
     @staticmethod
@@ -25,14 +25,15 @@ class HRMText():
 
     def generate_and_decode(self, input_embeddings: torch.Tensor, max_new_tokens: int = 256) -> str:
         attention_mask = torch.ones(input_embeddings.shape[0:2], dtype=torch.long, device=self.model.device)
+        end_id = self.tokenizer.convert_tokens_to_ids(self.end_token)
         token_type_ids = torch.ones_like(attention_mask)
-        print(f"attention_mask: {attention_mask.shape}, \n token_type_ids {token_type_ids.shape}")
 
         with torch.no_grad():
                     outputs = self.model.generate(
                         inputs_embeds=input_embeddings,
                         attention_mask=attention_mask,
                         token_type_ids=token_type_ids,
+                        eos_token_id=[end_id, self.tokenizer.eos_token_id],
                         max_new_tokens=max_new_tokens)
         text = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
         return text
