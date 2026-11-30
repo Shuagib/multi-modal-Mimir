@@ -18,8 +18,9 @@ LLM = {
 class ProjectorTrainConfig:
     """Stage-1 config: train the projector only, with vision encoder and Mimir ."""
 
-    vision_model_name: str = LLM[MODEL][0]
-    llm_model_name: str = LLM[MODEL][1]
+    vision_model_name: str = "google/siglip2-base-patch16-256"
+    llm_model_name: str = LLM[MODEL][0]
+    target_rms: float = LLM[MODEL][1] # by language_model/analysis/rms.py
 
     dataset_name: str = "allenai/pixmo-cap"
     dataset_split: str = "train"
@@ -33,7 +34,7 @@ class ProjectorTrainConfig:
     mlp_hidden_dim: int = 2048
     mlp_out_dim: int = 1536
   
-    target_rms: float = 0.010334 # by language_model/analysis/rms.py
+    
 
     batch_size: int = 2
     learning_rate: float = 1e-3
