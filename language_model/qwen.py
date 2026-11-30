@@ -5,8 +5,8 @@ class Qwen():
     def __init__(self,model_name:str,device:str):
         self.model, self.tokenizer = self.load_model_Qwen(name=model_name, device=device)
         self.embedding = self.model.get_input_embeddings()
-        self.end_token = "<turn|>"
-        self.use_tti = True
+        self.end_token = "<|im_end|>"
+        self.use_tti = False
 
     @staticmethod
     def load_model_Qwen(name:str,device:str):
