@@ -1,29 +1,25 @@
 import logging
-from pathlib import Path
+import os
 
 import torch
-from PIL import Image
-
-
-
+from torch.utils.data import DataLoader
 
 # from transformers import get_constant_schedule_with_warmup
 # from transformers import get_cosine_schedule_with_warmup
 from transformers import get_cosine_with_min_lr_schedule_with_warmup
-from torch.optim.lr_scheduler import LambdaLR
-from torch.utils.data import DataLoader
 
 from language_model.mimir import Mimir
+from language_model.modelHRM import HRMText
+from language_model.qwen import Qwen
 from pipeline.training.build_batch import build_batch
 from pipeline.training.config import ProjectorTrainConfig
 from pipeline.training.feature_dataset import FeatureDataset
 from pipeline.training.tests.image_gap import image_gap
 
-import os
 if os.environ.get("PROJECTOR", "old") == "new":
-    from projector.two_layer_mlp_new import MLP   # 24 tokens
+    from projector.two_layer_mlp_new import MLP  # 24 tokens
 else:
-    from projector.two_layer_mlp_old import MLP   # 256 tokens
+    from projector.two_layer_mlp_old import MLP  # 256 tokens
 
 from pipeline.training.judge import judge_val
 
@@ -35,10 +31,12 @@ log = logging.getLogger("train")
 c = ProjectorTrainConfig()
 LOG_EVERY = 100
 running_loss = 0.0
-max_batch = 10
+max_batch = 1
+
+LLMS = {"mimir": Mimir, "qwen": Qwen, "hrm": HRMText}
 
 mlp = MLP(c.mlp_out_dim, c.target_rms).to(c.device)
-llm = Mimir(model_name=c.llm_model_name, device=c.device)
+llm = LLMS[os.environ.get("MODEL", "mimir")](model_name=c.llm_model_name, device=c.device)
 
 # from peft import LoraConfig, get_peft_model
 # llm.model = get_peft_model(llm.model, LoraConfig(r=16, lora_alpha=32,
@@ -256,11 +254,12 @@ with torch.no_grad():
                                 labels=labels, token_type_ids=tti).loss.item()
 test_loss = test_total / len(test_load)
 
-# 2. image gap on test
+# image gap on test
 t_ok, t_shuf = image_gap(llm, mlp, test_load, c, n_batches=len(test_load))
 
 # 3 + 4. generate, judge and save every test sample
 from pipeline.training.judge import judge_score
+
 results = []
 with torch.no_grad():
     for i in range(len(test_data)):
@@ -268,20 +267,17 @@ with torch.no_grad():
             print(f"test {i + 1}/{len(test_data)}", flush=True)
         s = test_data[i]
         feats = torch.as_tensor(s["features"]).unsqueeze(0).to(c.device).float()
-        p_ids = llm.tokenizer.apply_chat_template(
-            [{"role": "user", "content": s["prompt"]}],
-            add_generation_prompt=True, return_tensors="pt")["input_ids"].to(c.device)
-        txt = llm.embedding(p_ids)
+        p_ids, n_head = llm.prompt_ids(s["prompt"])
+        txt = llm.embedding(torch.tensor([p_ids], decive=c.device))
         img = mlp(feats).to(txt.dtype)
-        inputs = torch.cat([txt[:, :4], img, txt[:, 4:]], dim=1)
+        inputs = torch.cat([txt[:, :n_head], img, txt[:, n_head:]], dim=1)
         gen = llm.generate_and_decode(inputs, max_new_tokens=150)
         acc, cov = judge_score(s["caption"], gen, c)
         results.append({"i": i, "prompt": s["prompt"], "reference": s["caption"],
                         "generated": gen, "accuracy": acc, "coverage": cov})
 
 with open(log_path.with_name(log_path.stem + "_test.jsonl"), "w") as fh:
-    for r in results:
-        fh.write(json.dumps(r) + "\n")
+    fh.writelines(json.dumps(r) + "\n" for r in results)
 
 avg = lambda xs: sum(xs) / len(xs) if xs else float("nan")
 test_acc = avg([r["accuracy"] for r in results if r["accuracy"] is not None])
@@ -294,56 +290,3 @@ print_table({
     "judge acc":     f"{test_acc:.2f}",
     "judge cov":     f"{test_cov:.2f}",
 }, title="final test")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-"""
-vm = SigLIP2(model_name=c.vision_model_name, device=c.device)
-
-# image_path = Path("test_images/shuggibuggidubbi.png")
-image_path = Path("test_images/shuggibuggidubbi.png")
-prompts = [
-    "Describe the image.",
-    "What is the person in the image doing?",
-    "What is the person wearing?",
-    "What objects are on the desk?",
-    "Is the person smiling?",
-    "What can you see through the window?",
-    "What color are the curtains?",
-    "Is the image taken indoors or outdoors?",
-    "What kind of room is this?",
-    "What is the lighting like in this image?",
-    "What ethnic race is this man?"
-
-]
-
-with torch.no_grad():
-    img = Image.open(image_path).convert("RGB")
-    img_emb = mlp(vm.embed(img).float())
-
-    for p in prompts:
-        prompt_ids = llm.tokenizer.apply_chat_template(
-            [{"role": "user", "content": p}],
-            add_generation_prompt=True, return_tensors="pt")["input_ids"].to(c.device)
-        txt_emb = llm.embedding(prompt_ids)
-        inputs = torch.cat([txt_emb[:, :4], img_emb.to(txt_emb.dtype), txt_emb[:, 4:]], dim=1)
-
-        print(f"\n{'prompt:':<11}{p}")
-        print(f"{'generated:':<11}{llm.generate_and_decode(inputs, max_new_tokens=300, n_head=4)}")
-"""

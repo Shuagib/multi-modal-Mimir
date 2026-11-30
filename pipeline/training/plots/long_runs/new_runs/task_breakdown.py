@@ -33,8 +33,10 @@ PROJECTORS = {"256": "256 tokens", "24": "24 tokens"}
 BASE = ["256", "24"]                                           # the even-split runs
 EVEN = "33/33/33"
 ROW_LABELS = {"256": f"256 tokens  ·  {EVEN}", "24": f"24 tokens  ·  {EVEN}",
-              "mix": "256 tokens  ·  60/30/10", "c300": "256 tokens  ·  count 300, rest 2:1"}
-EXTRA = {"256-tokens_mix613": "mix", "256-tokens_count300": "c300"}   # folder -> key
+              "mix": "256 tokens  ·  60/30/10", "c300": "256 tokens  ·  count 300, rest 2:1",
+              "c3to1": "256 tokens  ·  count 300, rest 3:1"}
+EXTRA = {"256-tokens_mix613": "mix", "256-tokens_count300": "c300",
+         "256-tokens_count300_3to1": "c3to1"}   # folder -> key
 TASKS = ["caption", "count", "QA"]
 
 SURFACE, TEXT, TEXT_2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#ebeae6"
@@ -228,3 +230,6 @@ if __name__ == "__main__":
     if len(mixes) == 3:
         plot_overlay(summary, mixes, "Judge scores per task  ·  three train mixes  ·  256 tokens",
                      "task_overlay_mixes")
+    if {"c300", "c3to1"} <= have:
+        plot_overlay(summary, ["c300", "c3to1"], "Judge scores per task  ·  caption:QA 2:1 vs. 3:1",
+                     "task_overlay_3to1")

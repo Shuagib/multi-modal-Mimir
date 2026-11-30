@@ -5,15 +5,11 @@ def build_batch(prompts, captions, features, llm, mlp, c):
     B = features.shape[0]
     seqs, label_seqs, p_lens = [], [], []
     for p, cap in zip(prompts, captions):
-        p_ids = llm.tokenizer.apply_chat_template(
-                    [{"role": "user", "content": p}],
-                    add_generation_prompt=True)["input_ids"]
-        c_ids = llm.tokenizer(cap + "<turn|>", add_special_tokens=False).input_ids[:256]
+        p_ids, n_head = llm.promp_ids(p)
+        c_ids = llm.tokenizer(cap + llm.end_token, add_special_tokens=False).input_ids[:256]
         seqs.append(p_ids + c_ids)
         label_seqs.append([-100] * len(p_ids) + c_ids)
         p_lens.append(len(p_ids))
-
-    assert llm.tokenizer.convert_ids_to_tokens(p_ids[:4]) == ['<bos>', '<|turn>', 'user', '\n']
 
     L = max(map(len,seqs))
     pad = llm.tokenizer.pad_token_id
@@ -21,7 +17,6 @@ def build_batch(prompts, captions, features, llm, mlp, c):
     text_mask = torch.tensor([[1] * len(s) + [0] * (L - len(s)) for s in seqs], device=c.device)
     text_labels = torch.tensor([s + [-100] * (L - len(s)) for s in label_seqs], device=c.device)
 
-    n_head = 4
     text = llm.embedding(ids)
     img = mlp(features).to(text.dtype)
     n_img = img.shape[1]
@@ -38,4 +33,4 @@ def build_batch(prompts, captions, features, llm, mlp, c):
     for i, pl in enumerate(p_lens):
         token_type_ids[i, :pl + n_img] = 1
 
-    return inputs, attention_mask, labels, token_type_ids
+    return inputs, attention_mask, labels, token_type_ids if llm.use_tti else None

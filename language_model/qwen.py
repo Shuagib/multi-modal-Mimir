@@ -5,6 +5,8 @@ class Qwen():
     def __init__(self,model_name:str,device:str):
         self.model, self.tokenizer = self.load_model_Qwen(name=model_name, device=device)
         self.embedding = self.model.get_input_embeddings()
+        end_token = "<turn|>"
+        use_tti = True
 
     @staticmethod
     def load_model_Qwen(name:str,device:str):
@@ -34,7 +36,13 @@ class Qwen():
                 max_new_tokens = max_new_tokens)
             text = self.tokenizer.decode(outputs[0], skip_special_tokens = True)
             return text
-            
+
+    def prompt_ids(self, p: str) -> tuple[list[int], int]:
+            def tok(s):
+                 return self.tokenizer(s, add_special_tokens=False).input_ids
+            head = tok("<|im_start|>user\n")
+            prompt = tok(f"{p}<|im_end|>\n<|im_start|>assistant\n")
+            return head + prompt, len(head)
         
 
 

@@ -6,6 +6,8 @@ class HRMText():
     def __init__(self, model_name: str, device: str):
         self.model, self.tokenizer = self.load_model_HRM_Text(name=model_name, device=device)
         self.embedding = self.model.get_input_embeddings() 
+        end_token = "<turn|>"
+        use_tti = True
 
     @staticmethod
     def load_model_HRM_Text(name: str, device: str):
@@ -34,3 +36,9 @@ class HRMText():
                         max_new_tokens=max_new_tokens)
         text = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
         return text
+
+    def prompt_ids(self, p: str) -> tuple[list[int], int]:
+            head = self.tokenizer(f"<|im_start|>{CONDITION}").input_ids
+            prompt = self.tokenizer(f"{p}<|im_end|>", add_special_tokens=False).input_ids
+            return head + prompt, len(head)
+             

@@ -6,6 +6,8 @@ class Mimir:
     def __init__(self, model_name: str, device: str):
         self.model, self.tokenizer = self.load_model_Mimir(name=model_name, device=device)
         self.embedding = self.model.get_input_embeddings() 
+        end_token = "<turn|>"
+        use_tti = True
 
     @staticmethod
     def load_model_Mimir(name: str, device: str):
@@ -41,3 +43,9 @@ class Mimir:
                         eos_token_id=[turn_token, self.tokenizer.eos_token_id])
         text = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
         return text
+
+    def prompt_ids(self, p: str) -> tuple[list[int], int]:
+        ids = self.tokenizer.apply_chat_template(
+            [{"role": "user", "content": p}], add_generation_prompt=True)["input_ids"]
+        return ids, 4
+
