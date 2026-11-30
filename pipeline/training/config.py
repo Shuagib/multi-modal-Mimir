@@ -10,8 +10,8 @@ MODEL = os.environ.get("MODEL", "mimir")
 
 LLM = {
     "mimir": ("danish-foundation-models/DFM-Mimir-v1.5", 0.010334),
-    #"qwen": ("Qwen/Qwen3.5-4B",                          0.026090),
-    "hrm": ("sapientinc/HRM-Text-1B",                    0.009060)
+    #"qwen": ("Qwen/Qwen3-4B",                          0.026090),
+    "hrm": ("sapientinc/HRM-Text-1B",                    0.026557)
     }
 
 @dataclass(frozen=True)
