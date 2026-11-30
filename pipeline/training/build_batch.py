@@ -5,7 +5,7 @@ def build_batch(prompts, captions, features, llm, mlp, c):
     B = features.shape[0]
     seqs, label_seqs, p_lens = [], [], []
     for p, cap in zip(prompts, captions):
-        p_ids, n_head = llm.promp_ids(p)
+        p_ids, n_head = llm.prompt_ids(p)
         c_ids = llm.tokenizer(cap + llm.end_token, add_special_tokens=False).input_ids[:256]
         seqs.append(p_ids + c_ids)
         label_seqs.append([-100] * len(p_ids) + c_ids)
