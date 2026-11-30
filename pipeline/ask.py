@@ -1,8 +1,5 @@
 """Ask the trained model about an image.
-
-one question:   uv run -m pipeline.ask pipeline/training/model_saves/76k_20261127-001436 <image_path> <prompt>
-
-web interface:  uv run --with gradio -m pipeline.ask pipeline/training/model_saves/76k_20261127-001436        (opens http://127.0.0.1:7860)
+uv run --with gradio -m pipeline.ask pipeline/training/model_saves/76k_20261127-001436        (opens http://127.0.0.1:7860)
 """
 import os
 import sys
@@ -47,20 +44,18 @@ def ask(image: Image.Image, prompt: str, max_new_tokens: int = 200) -> str:
     return llm.generate_and_decode(inputs, max_new_tokens=int(max_new_tokens))
 
 
-if len(sys.argv) >= 4:                     # command line: one image, one prompt
-    print(ask(Image.open(sys.argv[2]), sys.argv[3]))
-else:                                      # small web interface
-    import gradio as gr
+                                  # small web interface
+import gradio as gr
 
-    gr.Interface(
-        fn=lambda im, p, n: ask(im, p, n) if im is not None else "Upload an image first.",
-        inputs=[
-            gr.Image(type="pil", label="Image"),
-            gr.Textbox(value="Describe the image.", label="Prompt"),
-            gr.Slider(20, 400, value=200, step=10, label="Max new tokens"),
-        ],
-        outputs=gr.Textbox(label="Answer", lines=12),
-        title="Mimir × SigLIP 2",
-        description=f"Model: {run.name}",
-        flagging_mode="never",
-    ).launch()
+gr.Interface(
+    fn=lambda im, p, n: ask(im, p, n) if im is not None else "Upload an image first.",
+    inputs=[
+        gr.Image(type="pil", label="Image"),
+        gr.Textbox(value="Describe the image.", label="Prompt"),
+        gr.Slider(20, 400, value=200, step=10, label="Max new tokens"),
+    ],
+    outputs=gr.Textbox(label="Answer", lines=12),
+    title="Mimir × SigLIP 2",
+    description=f"Model: {run.name}",
+    flagging_mode="never",
+).launch()
