@@ -47,8 +47,8 @@ class ProjectorTrainConfig:
     # train/eval/test dir
     TRAIN_COUNT = os.environ.get("TRAIN_COUNT", 
         #"1k"
-        #"1k-git"
-        "10k"
+        "1k-git"
+        #"10k"
         #"28k"
         #"76k"
     )

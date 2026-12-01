@@ -17,11 +17,11 @@ from pipeline.training.feature_dataset import FeatureDataset
 from pipeline.training.tests.image_gap import image_gap
 
 if os.environ.get("PROJECTOR", "old") == "new":
-    from projector.two_layer_mlp_new import MLP  # 24 tokens
+    from projector.two_layer_mlp_new import MLP  # 64 tokens
 else:
     from projector.two_layer_mlp_old import MLP  # 256 tokens
 
-from pipeline.training.judge import judge_val
+# from pipeline.training.judge import judge_val
 
 #from pipeline.training.tests.val_loss import val_loss
 
