@@ -32,10 +32,11 @@ c = ProjectorTrainConfig()
 LOG_EVERY = 100
 running_loss = 0.0
 max_batch = 1
+out_tokens = 256
 
 LLMS = {"mimir": Mimir, "qwen": Qwen, "hrm": HRMText}
 
-mlp = MLP(c.mlp_out_dim, c.target_rms).to(c.device)
+mlp = MLP(c.mlp_out_dim, c.target_rms, out_tokens).to(c.device)
 llm = LLMS[os.environ.get("MODEL", "mimir")](model_name=c.llm_model_name, device=c.device)
 
 # from peft import LoraConfig, get_peft_model
