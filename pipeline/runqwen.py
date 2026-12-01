@@ -15,13 +15,17 @@ vm_model_name = "google/siglip2-base-patch16-256"
 
 MLP_IN_DIM = 768
 MLP_HID_DIM = 2048
-MLP_OUT_DIM = 1536
+MLP_OUT_DIM = 1536                  # Qwen2.5-1.5B
+#MLP_OUT_DIM = 2560                 # Qwen3-4B
 
-MLP_norm_scale = 0.026090
+MLP_norm_scale = 0.026090           # Qwen2.5-1.5B
+#MLP_norm_scale = 0.021953          # Qwen3-4B
+MLP_OUT_TOKENS = 256
 
 vm = SigLIP2(model_name=vm_model_name, device=device)
-mlp = MLP(MLP_OUT_DIM, MLP_norm_scale).to(device)
+mlp = MLP(MLP_OUT_DIM, MLP_norm_scale, MLP_OUT_TOKENS).to(device)
 llm_model_name ="Qwen/Qwen2.5-1.5B-Instruct"
+#llm_model_name = "Qwen/Qwen3-4B"   # Qwen3-4B
 
 llm = Qwen(model_name=llm_model_name, device=device)
 
