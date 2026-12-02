@@ -36,7 +36,7 @@ class ProjectorTrainConfig:
   
     
 
-    batch_size: int = 2
+    batch_size: int = 1
     learning_rate: float = 1e-3
     num_epochs: int = int(os.environ.get("EPOCHS", "5"))
 
