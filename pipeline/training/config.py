@@ -36,8 +36,7 @@ class ProjectorTrainConfig:
     #mlp_out_dim: int = 2560           # Qwen3-4B hidden size
   
     
-
-    batch_size: int = 1
+    batch_size: int = 2
     learning_rate: float = 1e-3
     num_epochs: int = int(os.environ.get("EPOCHS", "5"))
 
