@@ -21,7 +21,7 @@ if os.environ.get("PROJECTOR", "old") == "new":
 else:
     from projector.two_layer_mlp_old import MLP  # 256 tokens
 
-# from pipeline.training.judge import judge_val
+from pipeline.training.judge import judge_val
 
 #from pipeline.training.tests.val_loss import val_loss
 
@@ -269,7 +269,7 @@ with torch.no_grad():
         s = test_data[i]
         feats = torch.as_tensor(s["features"]).unsqueeze(0).to(c.device).float()
         p_ids, n_head = llm.prompt_ids(s["prompt"])
-        txt = llm.embedding(torch.tensor([p_ids], decive=c.device))
+        txt = llm.embedding(torch.tensor([p_ids], device=c.device))
         img = mlp(feats).to(txt.dtype)
         inputs = torch.cat([txt[:, :n_head], img, txt[:, n_head:]], dim=1)
         gen = llm.generate_and_decode(inputs, max_new_tokens=150)

@@ -10,7 +10,7 @@ MODEL = os.environ.get("MODEL", "mimir")
 
 LLM = {
     "mimir": ("danish-foundation-models/DFM-Mimir-v1.5", 0.010334),
-    #"qwen": ("Qwen/Qwen3-4B",                          0.026090),
+    "qwen": ("Qwen/Qwen3-4B",                            0.021953), # Qwen3-4B, RMS of input embeddings
     "hrm": ("sapientinc/HRM-Text-1B",                    0.026557)
     }
 
@@ -32,7 +32,8 @@ class ProjectorTrainConfig:
 
     mlp_in_dim: int = 768
     mlp_hidden_dim: int = 2048
-    mlp_out_dim: int = 1536
+    mlp_out_dim: int = 1536            # Mimir hidden size
+    #mlp_out_dim: int = 2560           # Qwen3-4B hidden size
   
     
 
