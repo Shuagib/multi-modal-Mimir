@@ -79,5 +79,4 @@ ax.legend(handles=handles, loc="upper right", handlelength=2.4, ncol=2, columnsp
 
 out = HERE / f"{OUT}.png"
 fig.savefig(out, dpi=220)
-fig.savefig(out.with_suffix(".pdf"))
-print(f"saved {out} and {out.with_suffix('.pdf')}")
+print(f"saved {out}")

@@ -65,7 +65,7 @@ def finish(run_dir: Path) -> None:
     print(f"\n=== {run_dir.name}  (log {log_path.name})", flush=True)
 
     ckpt = torch.load(run_dir / "mlp.pt", map_location=c.device)
-    mlp = MLP(c.mlp_out_dim, ckpt["target_rms"]).to(c.device)
+    mlp = MLP(c.mlp_out_dim, ckpt["target_rms"], 256).to(c.device)
     mlp.load_state_dict(ckpt["state_dict"])
     llm = LLMS[os.environ.get("MODEL", "mimir")](model_name=str(run_dir / "llm"), device=c.device)
     llm.model.eval(); mlp.eval()

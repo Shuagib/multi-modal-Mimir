@@ -172,5 +172,4 @@ epoch_axis(ax)
 
 out = HERE / f"{RUN}_overview.png"
 fig.savefig(out, dpi=220)
-fig.savefig(out.with_suffix(".pdf"))
-print(f"saved {out} and {out.with_suffix('.pdf')}")
+print(f"saved {out}")

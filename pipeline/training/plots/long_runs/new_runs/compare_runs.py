@@ -68,5 +68,4 @@ axes[0].legend(loc="upper right", handlelength=1.6)
 
 out = HERE / f"{OUT}.png"
 fig.savefig(out, dpi=220)
-fig.savefig(out.with_suffix(".pdf"))
-print(f"saved {out} and {out.with_suffix('.pdf')}")
+print(f"saved {out}")
