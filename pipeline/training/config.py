@@ -32,8 +32,8 @@ class ProjectorTrainConfig:
 
     mlp_in_dim: int = 768
     mlp_hidden_dim: int = 2048
-    mlp_out_dim: int = 1536            # Mimir hidden size
-    #mlp_out_dim: int = 2560           # Qwen3-4B hidden size
+    #mlp_out_dim: int = 1536            # Mimir hidden size
+    mlp_out_dim: int = 2560           # Qwen3-4B hidden size
   
     
     batch_size: int = 2

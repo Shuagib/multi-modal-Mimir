@@ -7,8 +7,8 @@ class MLP(nn.Module):
         # self.layer1 = nn.Linear(in_features=in_dim, out_features=hidden_dim, bias=False)
         # self.layer2 = nn.Linear(in_features=hidden_dim, out_features=out_dim)
         self.layer1 = nn.Linear(in_features=768, out_features=2048, bias=False)
-        self.layer2 = nn.Linear(in_features=2048, out_features=1536)       # Mimir
-        #self.layer2 = nn.Linear(in_features=2048, out_features=out_dim)   # Qwen: out_dim from config (2560)
+        #self.layer2 = nn.Linear(in_features=2048, out_features=1536)       # Mimir
+        self.layer2 = nn.Linear(in_features=2048, out_features=out_dim)   # Qwen: out_dim from config (2560)
 
         #self.layer1 = nn.Linear(in_features=in_dim, out_features=hidden_dim)
         #self.layer2 = nn.Linear(in_features=hidden_dim, out_features=out_dim, bias=False)

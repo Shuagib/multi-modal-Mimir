@@ -41,8 +41,8 @@ class Qwen():
             def tok(s):
                  return self.tokenizer(s, add_special_tokens=False).input_ids
             head = tok("<|im_start|>user\n")
-            prompt = tok(f"{p}<|im_end|>\n<|im_start|>assistant\n")
-            #prompt = tok(f"{p}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")  # Qwen3: turn off thinking mode
+            #prompt = tok(f"{p}<|im_end|>\n<|im_start|>assistant\n")
+            prompt = tok(f"{p}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")  # Qwen3: turn off thinking mode
             return head + prompt, len(head)
         
 
