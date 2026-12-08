@@ -30,7 +30,8 @@ RUN_ORDER = ["10k", "6k", "3k", "1k"]          # training order in run_all.sh
 SIZES = ["1k", "3k", "6k", "10k"]             # plotting order
 GROUPS = {"256": "256-tokens_best", "24": "24-tokens_best"}   # "mix" added from the CLI
 EXTRA = {"256-tokens_mix613": "mix", "256-tokens_count300": "c300",
-         "256-tokens_count300_3to1": "c3to1", "hrm_count300_3to1": "hrm"}   # folder -> key
+         "256-tokens_count300_3to1": "c3to1", "hrm_count300_3to1": "hrm",
+         "qwen_count300_3to1": "qwen"}   # folder -> key
 
 
 NUMBER_WORDS = {w: i for i, w in enumerate(

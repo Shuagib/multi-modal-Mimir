@@ -1,7 +1,7 @@
 // Final test of the best (saved) model, 300 test samples, 3:1 data, 256 image tokens.
 // Mimir: printed by train.py (count300_3to1_data/run_everything.out, run_small.out on UCloud).
 // HRM: finish_runs.py, reloaded from the saved checkpoint (finish_hrm_*.out on UCloud).
-// Qwen3-4B: train.py (count300_3to1_data/run_qwen.out); 3k and 1k not run yet.
+// Qwen3-4B: train.py (run_qwen.out for 10k/6k, run_qwen_rest.out for 3k/1k).
 // Absolute losses are not comparable across models (different tokenizers).
 #let na = text(fill: luma(150))[–]
 
@@ -18,13 +18,13 @@
         [Samples], [Model], [Test loss], [Image gap], [Judge acc.], [Judge cov.],
       ),
       table.hline(stroke: 0.4pt),
-      table.cell(rowspan: 3)[1k], [Mimir], [1.831], [+0.001], [*4.36*], [*4.40*],
+      table.cell(rowspan: 3)[1k], [Mimir], [1.831], [+0.001], [4.36], [4.40],
       [HRM], [3.294], [+0.448], [3.75], [3.94],
-      [Qwen3-4B], na, na, na, na,
+      [Qwen3-4B], [1.575], [+0.042], [*4.90*], [*4.81*],
       table.hline(stroke: 0.2pt + luma(200)),
       table.cell(rowspan: 3)[3k], [Mimir], [1.704], [+0.227], [*5.23*], [*5.29*],
       [HRM], [3.152], [+0.561], [4.13], [4.40],
-      [Qwen3-4B], na, na, na, na,
+      [Qwen3-4B], [1.552], [+0.003], [4.63], [4.60],
       table.hline(stroke: 0.2pt + luma(200)),
       table.cell(rowspan: 3)[6k], [Mimir], [1.537], [+0.872], [*6.47*], [*6.75*],
       [HRM], [3.079], [+0.653], [4.42], [4.71],
@@ -38,5 +38,5 @@
   },
   caption: [Test results of the best model per run (300 test samples). Image gap is the
     increase in test loss when each sample gets another sample's image. Judge scores are
-    1–10. Qwen3-4B has not been trained on 3k and 1k yet (–). Losses are not comparable between the models, as they use different tokenizers.],
+    1–10. Losses are not comparable between the models, as they use different tokenizers.],
 ) <tab:test-results>

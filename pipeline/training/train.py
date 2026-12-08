@@ -32,7 +32,7 @@ c = ProjectorTrainConfig()
 LOG_EVERY = 100
 running_loss = 0.0
 max_batch = 1
-out_tokens = 256
+out_tokens = int(os.environ.get("OUT_TOKENS", 256))
 
 LLMS = {"mimir": Mimir, "qwen": Qwen, "hrm": HRMText}
 
