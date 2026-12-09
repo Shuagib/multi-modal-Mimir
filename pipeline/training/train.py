@@ -16,10 +16,13 @@ from pipeline.training.config import ProjectorTrainConfig
 from pipeline.training.feature_dataset import FeatureDataset
 from pipeline.training.tests.image_gap import image_gap
 
-if os.environ.get("PROJECTOR", "old") == "new":
-    from projector.two_layer_mlp_new import MLP  # 64 tokens
+PROJECTOR = os.environ.get("PROJECTOR", "old")
+if PROJECTOR == "shuffle":
+    from projector.two_layer_mlp_new_shuffle import MLP   # concat k×k patches
+elif PROJECTOR == "new":
+    from projector.two_layer_mlp_new import MLP           # mean-pool
 else:
-    from projector.two_layer_mlp_old import MLP  # 256 tokens
+    from projector.two_layer_mlp_old import MLP           # 256 tokens
 
 from pipeline.training.judge import judge_val
 
@@ -224,6 +227,8 @@ for e in range(c.num_epochs):
             "best_epoch": best_epoch,
             "val_loss": best_val,
             "run_info": run_info,
+            "projector": PROJECTOR,
+            "out_tokens": out_tokens,
         }, save_dir / "mlp.pt")
         llm.model.save_pretrained(save_dir / "llm")
         llm.tokenizer.save_pretrained(save_dir / "llm")
