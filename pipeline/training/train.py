@@ -18,11 +18,15 @@ from pipeline.training.tests.image_gap import image_gap
 
 PROJECTOR = os.environ.get("PROJECTOR", "old")
 if PROJECTOR == "shuffle":
-    from projector.two_layer_mlp_new_shuffle import MLP   # concat k×k patches
+    from projector.two_layer_mlp_new_shuffle import MLP     # concat, 12288 -> 2048 -> out
+elif PROJECTOR == "shuffle_wide":
+    from projector.two_layer_mlp_new_shuffle_wide import MLP  # concat, 12288 -> 8192 -> out
+elif PROJECTOR == "shuffle3":
+    from projector.three_layer_mlp_new_shuffle import MLP   # concat, 12288 -> 8192 -> 2048 -> out
 elif PROJECTOR == "new":
-    from projector.two_layer_mlp_new import MLP           # mean-pool
+    from projector.two_layer_mlp_new import MLP             # mean-pool
 else:
-    from projector.two_layer_mlp_old import MLP           # 256 tokens
+    from projector.two_layer_mlp_old import MLP             # 256 tokens        # 256 tokens
 
 from pipeline.training.judge import judge_val
 

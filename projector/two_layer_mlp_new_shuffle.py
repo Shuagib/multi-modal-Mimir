@@ -13,6 +13,7 @@ class MLP(nn.Module):
         self.grid, self.gh, self.gw = grid, gh, gw
         self.kh, self.kw = grid // gh, grid // gw          # patches merged per token: kh x kw
         self.layer1 = nn.Linear(in_dim * self.kh * self.kw, 2048, bias=False)
+        
         self.layer2 = nn.Linear(2048, out_dim)
         self.act = nn.GELU()
         self.norm = nn.RMSNorm(out_dim)
