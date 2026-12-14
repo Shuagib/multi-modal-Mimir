@@ -6,11 +6,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 MODELS = {
     "mimir": "danish-foundation-models/DFM-Mimir-v1.5",
     "hrm":   "sapientinc/HRM-Text-1B",
-    "qwen":  "Qwen/Qwen2.5-1.5B-Instruct",
+    "qwen":  "Qwen/Qwen3-4B",
 }
-
-SAMPLE = ("A smiling man in a blue shirt sits at a wooden desk with a laptop "
-          "and a coffee mug. Behind him is a window with white curtains.")
 
 caps = [json.loads(l)["caption"] for l in open("data/train/caption-00000.jsonl")][:300]
 

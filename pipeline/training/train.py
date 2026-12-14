@@ -102,7 +102,6 @@ def log_row(*row):
     with open(log_path, "a", newline="") as f:
         csv.writer(f).writerow(row)
 
-
 mlp_params = sum(p.numel() for p in mlp.parameters())
 llm_params = sum(p.numel() for p in llm.model.parameters())
 
